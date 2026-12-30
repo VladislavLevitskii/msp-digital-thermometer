@@ -1,0 +1,8 @@
+.clangd
+*.obj
+*.out
+*.opt
+*.map
+readme.txt
+Debug/
+*prefs
