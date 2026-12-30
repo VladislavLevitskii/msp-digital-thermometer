@@ -31,7 +31,7 @@ init_gpio:
 
     MOV #0, &PAIE
 
-    BIC #0, &PM5CTL0
+    BIC #0x1, &PM5CTL0
 
     RET
 
@@ -114,9 +114,7 @@ get_state_button_1:
     CLR R12
     MOV.B &P2IN, R12
     AND.B #0x08, R12
-    RRA R12
-    RRA R12
-    RRA R12 ; shift to the LSb so we can make a bool return value 
+    RRAM #0x3, R12 ; shift to the LSb so we can make a bool return value 
     XOR #0x1, R12 ; XOR so 1 means is being clicked
     RET
 
