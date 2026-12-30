@@ -16,6 +16,10 @@
     .def init_led
     .def light_on_led
     .def light_off_led
+    .def start_timer3_A2
+    .def stop_timer3_A2
+    .def get_flag_timer3_A2
+    .def get_value_timer3_A2
 
 init_gpio:
     MOV #0, &PADIR
@@ -128,4 +132,27 @@ light_on_led:
 
 light_off_led:
     BIC.B #0x1, &P1OUT
+    RET
+
+; resets Timer 3 in A
+; fill unsigned value to CCR0
+; compare mode
+start_timer3_A2:
+    BIS #0x4, &TA3CTL ; TACLR for reset
+    MOV R12, &TA3CCR0
+    MOV #0x0110, &TA3CTL ; up mode + ACLK source clock
+    RET
+
+stop_timer3_A2:
+    MOV #0x0, &TA3CTL ; halt mode
+    RET
+
+; return TAIFG
+get_flag_timer3_A2:
+    MOV &TA3CTL, R12
+    AND #0x1, R12
+    RET
+
+get_value_timer3_A2:
+    MOV &TA3R, R12
     RET

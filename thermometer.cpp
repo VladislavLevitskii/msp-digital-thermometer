@@ -6,15 +6,57 @@
 class Thermometer {
 public:
 
+    enum class RESOLUTION {
+        BIT_9,
+        BIT_10,
+        BIT_11,
+        BIT_12
+    };
+
+    /*
+        Set the resolution of the thermometer
+
+        Return true if successfull, return false otherwise
+    */
+    static bool set_resolution(RESOLUTION res) {
+        if (!reset_and_detect()) {
+            return false;
+        }
+
+        send_byte(SKIP_ROM_BYTE); // skip ROM
+        send_byte(WRITE_SCRATCHPAD_BYTE); // write scratchpad
+
+        send_byte(0x0); // USER BYTE 1
+        send_byte(0x0); // USER BYTE 2
+        send_byte(((int)res) << 5);
+
+        if (!reset_and_detect()) {
+            return false;
+        }
+
+        return true;
+    }
+
     /*
         Connects the thermometer, sends conversion command, waits and returns measured value.
-        Time consuming.
+        Can be time consuming.
         Lights LED during conversion and communication
         
         @return temperature multiplied by 10000, LONG_MIN when there is no thermometer
     */
     static long get_temp() {
         light_on_led();
+
+        // ===== READING THE RESOLUTION ======
+
+        if (!reset_and_detect()) {
+            return LONG_MIN;
+        }
+
+        RESOLUTION res = get_resolution();
+
+        // ======== START CONVERSION ==============
+
         if (!reset_and_detect()) {
             return LONG_MIN;
         }
@@ -22,22 +64,72 @@ public:
         send_byte(SKIP_ROM_BYTE); // skip ROM
         send_byte(START_CONVERSION_BYTE); // start conversion
 
-        for (volatile long i = 0; i < 2'000'000; ++i) {}
+        if (!reset_and_detect()) {
+            return LONG_MIN;
+        }
+
+        // =============== WAITING ==============
+
+        int conversion_microseconds_wait_value = conversion_time_us(res);
+        
+        start_timer3_A2(conversion_microseconds_wait_value);
+        while (!get_flag_timer3_A2()) {}
+        stop_timer3_A2();
+
+        // ================== READING THE TEMPERATURE ===============
 
         if (!reset_and_detect()) {
             return LONG_MIN;
         }
         
         send_byte(SKIP_ROM_BYTE); // skip ROM
-        send_byte(SEND_SCRATCHPAD_BYTE); // send scratchpad
+        send_byte(READ_SCRATCHPAD_BYTE); // send scratchpad
         
-        volatile int LSB_temp = read_byte();
-        volatile int MSB_temp = read_byte();
+        int LSB_temp = read_byte();
+        int MSB_temp = read_byte();
         
         if (!reset_and_detect()) {
             return LONG_MIN;
         }
+        
+        light_off_led();
+        
+        return transform_temp(LSB_temp, MSB_temp);
+    }
 
+private:
+    static const unsigned int SKIP_ROM_BYTE = 0xCC;
+    static const unsigned int READ_SCRATCHPAD_BYTE = 0xBE;
+    static const unsigned int WRITE_SCRATCHPAD_BYTE = 0x4E;
+    static const unsigned int START_CONVERSION_BYTE = 0x44;
+    static const unsigned int CONVERSION_UNIT_US = 3072;
+
+    static RESOLUTION get_resolution() {
+        send_byte(SKIP_ROM_BYTE); // skip ROM
+        send_byte(READ_SCRATCHPAD_BYTE); // send scratchpad
+        
+        read_byte();
+        read_byte();
+        read_byte();
+        read_byte();
+        
+        int config = read_byte();
+        return (RESOLUTION)((config >> 5) & 0b11);
+    }
+
+    static int conversion_time_us(RESOLUTION res) {
+        if (res == RESOLUTION::BIT_9) {
+            return CONVERSION_UNIT_US;
+        } else if (res == RESOLUTION::BIT_10) {
+            return CONVERSION_UNIT_US * 2;
+        } else if (res == RESOLUTION::BIT_11) {
+            return CONVERSION_UNIT_US * 4;
+        } else {
+            return CONVERSION_UNIT_US * 8;
+        }
+    }
+
+    static long transform_temp(int LSB_temp, int MSB_temp) {
         int combined_bytes = (MSB_temp << 8) | LSB_temp;
         int shifted = combined_bytes >> 4; // compiler will optimise that variable away
         long result = (long)shifted; // but also it should execute arithmetic extend
@@ -52,17 +144,8 @@ public:
                 result += difference;
             }
         }
-        
-        light_off_led();
-        
         return result;
     }
-
-private:
-
-    static const unsigned int SKIP_ROM_BYTE = 0xCC;
-    static const unsigned int SEND_SCRATCHPAD_BYTE = 0xBE;
-    static const unsigned int START_CONVERSION_BYTE = 0x44;
 
     static bool reset_and_detect() {
         pull_down_one_wire();

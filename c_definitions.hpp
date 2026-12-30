@@ -13,4 +13,8 @@ extern "C" {
 	void init_led();
 	void light_on_led();
 	void light_off_led();
+	void start_timer3_A2(unsigned int max_value);
+	void stop_timer3_A2();
+	bool get_flag_timer3_A2();
+	unsigned int get_value_timer3_A2();
 }

@@ -19,6 +19,8 @@ void main()
 {
 	setup();
 
+	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_12);
+
 	while (1) {
 		volatile long temp = Thermometer::get_temp(); 
 	}
