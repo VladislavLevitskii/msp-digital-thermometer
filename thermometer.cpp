@@ -2,6 +2,7 @@
 
 #include "c_definitions.hpp"
 #include <limits.h>
+#include "timer.hpp"
 
 class Thermometer {
 public:
@@ -73,7 +74,10 @@ public:
         int conversion_microseconds_wait_value = conversion_time_us(res);
         
         start_timer3_A2(conversion_microseconds_wait_value);
-        while (!get_flag_timer3_A2()) {}
+        timer_stopped = false;
+        enable_global_interrupts();
+        while (!timer_stopped) {}
+        disable_global_interrupts();
         stop_timer3_A2();
 
         // ================== READING THE TEMPERATURE ===============

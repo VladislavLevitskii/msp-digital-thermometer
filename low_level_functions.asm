@@ -20,6 +20,8 @@
     .def stop_timer3_A2
     .def get_flag_timer3_A2
     .def get_value_timer3_A2
+    .def enable_global_interrupts
+    .def disable_global_interrupts
 
 init_gpio:
     MOV #0, &PADIR
@@ -134,12 +136,26 @@ light_off_led:
     BIC.B #0x1, &P1OUT
     RET
 
+enable_global_interrupts:
+    NOP
+    EINT
+    NOP
+    RET
+
+
+disable_global_interrupts:
+    NOP
+    DINT
+    NOP
+    RET
+
 ; resets Timer 3 in A
 ; fill unsigned value to CCR0
 ; compare mode
 start_timer3_A2:
     BIS #0x4, &TA3CTL ; TACLR for reset
     MOV R12, &TA3CCR0
+    MOV #CCIE, &TA3CCTL0 ; enable compare interrupt
     MOV #0x0110, &TA3CTL ; up mode + ACLK source clock
     RET
 

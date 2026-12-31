@@ -17,4 +17,6 @@ extern "C" {
 	void stop_timer3_A2();
 	bool get_flag_timer3_A2();
 	unsigned int get_value_timer3_A2();
+	void enable_global_interrupts();
+	void disable_global_interrupts();
 }

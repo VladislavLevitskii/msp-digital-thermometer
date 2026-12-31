@@ -1,3 +1,5 @@
+#pragma once
+
 #include <msp430.h> 
 #include "thermometer.cpp"
 
@@ -19,10 +21,12 @@ void main()
 {
 	setup();
 
-	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_12);
+	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_9);
 
 	while (1) {
-		volatile long temp = Thermometer::get_temp(); 
+		disable_global_interrupts();
+		volatile long temp = Thermometer::get_temp();
+		enable_global_interrupts();
 	}
 
 }
