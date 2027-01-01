@@ -24,8 +24,8 @@
     .def disable_global_interrupts
 
 init_gpio:
-    MOV #0, &PADIR
-    MOV #0, &PBDIR
+    MOV #0xFFFF, &PADIR
+    MOV #0xFFFF, &PBDIR
 
     MOV #0, &PAREN
     MOV #0, &PBREN

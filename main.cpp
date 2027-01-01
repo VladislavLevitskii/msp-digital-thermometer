@@ -5,7 +5,7 @@
 
 #include "c_definitions.hpp"
 
-inline void setup() {
+void setup() {
 	PM5CTL0 = PM5CTL0 & (0xFFFE);
 	WDTCTL = WDTPW | WDTHOLD;	// stop watchdog timer
 
@@ -14,14 +14,13 @@ inline void setup() {
 	init_clock();
 	init_thermometer();
 	init_led();
-	return;
+	
+	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_12);
 }
 
 void main()
 {
 	setup();
-
-	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_12);
 
 	while (1) {
 		disable_global_interrupts();

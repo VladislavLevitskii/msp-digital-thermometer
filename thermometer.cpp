@@ -82,12 +82,12 @@ public:
 
         uint16_t conversion_microseconds_wait_value = conversion_time_us(res);
         
-        start_timer3_A2(conversion_microseconds_wait_value);
-        timer_stopped = false;
-        enable_global_interrupts();
-        while (!timer_stopped) {}
-        disable_global_interrupts();
-        stop_timer3_A2();
+        Timer::start(conversion_microseconds_wait_value);
+
+        // wait here until timer interrupt triggers
+        _low_power_mode_3();
+
+        Timer::dispose();
 
         // ================== READING THE TEMPERATURE ===============
 
@@ -171,9 +171,9 @@ private:
 
     static uint8_t read_byte() {
         uint8_t result = 0;
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 7; i >= 0; --i) {
             if (read_bit()) {
-                result |= 1 << i;
+                result |= 1 << (7 - i);
             }
         }
         return result;
