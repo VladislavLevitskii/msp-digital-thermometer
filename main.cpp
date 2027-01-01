@@ -21,7 +21,7 @@ void main()
 {
 	setup();
 
-	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_9);
+	Thermometer::set_resolution(Thermometer::RESOLUTION::BIT_12);
 
 	while (1) {
 		disable_global_interrupts();

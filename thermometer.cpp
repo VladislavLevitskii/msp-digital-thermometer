@@ -7,7 +7,7 @@
 class Thermometer {
 public:
 
-    enum class RESOLUTION {
+    enum class RESOLUTION : uint8_t {
         BIT_9,
         BIT_10,
         BIT_11,
@@ -17,7 +17,13 @@ public:
     /*
         Set the resolution of the thermometer
 
-        Return true if successfull, return false otherwise
+        Table of the resolution and corresponding waiting:
+        9 bit: 93.75 ms
+        10 bit: 187.5 ms
+        11 bit: 375 ms
+        12 bit: 750 ms
+
+        Return true if successfull, false otherwise
     */
     static bool set_resolution(RESOLUTION res) {
         if (!reset_and_detect()) {
@@ -40,9 +46,12 @@ public:
 
     /*
         Connects the thermometer, sends conversion command, waits and returns measured value.
-        Can be time consuming.
-        Lights LED during conversion and communication
+        Can be time consuming depending on the resolution.
+        Lights LED during conversion and communication.
         
+        Requires disabled global interrupts because of the 1 wire communication.
+            - even though it enables it for waiting 
+
         @return temperature multiplied by 10000, LONG_MIN when there is no thermometer
     */
     static long get_temp() {
@@ -71,7 +80,7 @@ public:
 
         // =============== WAITING ==============
 
-        int conversion_microseconds_wait_value = conversion_time_us(res);
+        uint16_t conversion_microseconds_wait_value = conversion_time_us(res);
         
         start_timer3_A2(conversion_microseconds_wait_value);
         timer_stopped = false;
@@ -89,8 +98,8 @@ public:
         send_byte(SKIP_ROM_BYTE); // skip ROM
         send_byte(READ_SCRATCHPAD_BYTE); // send scratchpad
         
-        int LSB_temp = read_byte();
-        int MSB_temp = read_byte();
+        uint8_t LSB_temp = read_byte();
+        uint8_t MSB_temp = read_byte();
         
         if (!reset_and_detect()) {
             return LONG_MIN;
@@ -133,21 +142,9 @@ private:
         }
     }
 
-    static long transform_temp(int LSB_temp, int MSB_temp) {
-        int combined_bytes = (MSB_temp << 8) | LSB_temp;
-        int shifted = combined_bytes >> 4; // compiler will optimise that variable away
-        long result = (long)shifted; // but also it should execute arithmetic extend
-        result *= 10000;
-        
-        // looks at last 4 bits and adds them to the result
-        // documentation says that if the resolution will be smaller these bits will be zero (or some of them)
-        // but we can still be sure that these 4 bits are behind a decimal point
-        for (int i = 0; i < 4; ++i) {
-            if ((combined_bytes >> i) & 1) {
-                long difference = (1 << i) * 625;
-                result += difference;
-            }
-        }
+    static long transform_temp(uint8_t LSB_temp, uint8_t MSB_temp) {
+        int16_t combined_bytes = (int16_t)(((uint16_t)MSB_temp << 8) | LSB_temp);
+        long result = ((long)combined_bytes) * 625;
         return result;
     }
 
@@ -172,8 +169,8 @@ private:
         }
     }
 
-    static int read_byte() {
-        int result = 0;
+    static uint8_t read_byte() {
+        uint8_t result = 0;
         for (int i = 0; i < 8; ++i) {
             if (read_bit()) {
                 result |= 1 << i;
